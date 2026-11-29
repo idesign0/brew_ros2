@@ -2,11 +2,11 @@ class Ros2Kilted < Formula
   desc "ROS 2 Kilted for macOS"
   homepage "https://github.com/idesign0/homebrew-ros2"
 
-  version "26.11.15.20"
+  version "26.11.29.24"
 
-  url "https://github.com/idesign0/homebrew-ros2/releases/download/kilted-#{version}/ros2-kilted-macos-#{version}.tar.gz"
+  url "https://github.com/idesign0/homebrew-ros2/releases/download/kilted-#{version}/ros2-kilted-macos-#{version}.tar.xz"
 
-  sha256 "840f6027fcf1757c38724b1d62eb4e2cd8077a4a9b36ddb1fc9892e2a181d13b"
+  sha256 "7fff9d0a471f699654fd3f838af517b4138687d20f7b90efc6c1aad8d3287bcf"
 
   # Deliberately NOT linked into HOMEBREW_PREFIX.
   #
