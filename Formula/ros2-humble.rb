@@ -2,11 +2,11 @@ class Ros2Humble < Formula
   desc "ROS 2 Humble for macOS"
   homepage "https://github.com/idesign0/homebrew-ros2"
 
-  version "26.12.02.5"
+  version "26.12.03.6"
 
   url "https://github.com/idesign0/homebrew-ros2/releases/download/humble-#{version}/ros2-humble-macos-#{version}.tar.xz"
 
-  sha256 "5b3d480eea4a9cef4901fb96c82ea850eeff1d4137ae93f9f6671816450befee"
+  sha256 "34da2e7a768abf58e6f08ad23b109219ab7504c63b99bb9654acb97d00ce13d8"
 
   # Deliberately NOT linked into HOMEBREW_PREFIX.
   #
