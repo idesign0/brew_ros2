@@ -114,7 +114,7 @@ class Ros2Humble < Formula
         # do not combine with ROS_LOCALHOST_ONLY=1
 
       Required Python dependencies (install once, into the python.org 3.11):
-        pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions
+        pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions transforms3d
 
       Gazebo needs no extra exports: setup.zsh sets the plugin, resource and install-prefix
       paths for the gz copy inside this keg. Exports from older caveats (GZ_SIM_*_PATH,
