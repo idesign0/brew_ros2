@@ -111,7 +111,7 @@ and they surface one at a time as you use different subcommands — `No module n
 
 ```bash
 pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon \
-  PyYAML packaging psutil typeguard jinja2 lxml numpy
+  PyYAML packaging psutil typeguard jinja2 lxml numpy transforms3d
 ```
 
 Verify — this should print with no `Failed to load entry point` lines:

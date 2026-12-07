@@ -114,7 +114,7 @@ class Ros2Kilted < Formula
         # do not combine with ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST or ROS_LOCALHOST_ONLY
 
       Required Python dependencies (install once, into the python.org 3.11):
-        pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions
+        pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions transforms3d
 
       Gazebo needs no extra exports: setup.zsh sets every gz path for the copy inside
       this keg. Remove old GZ_SIM_*_PATH / GZ_CONFIG_PATH / QML2_IMPORT_PATH exports.
