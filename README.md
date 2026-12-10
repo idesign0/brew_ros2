@@ -59,59 +59,43 @@ brew install ros2-humble
 
 ## Prerequisites
 
-### Python 3.11 (python.org — required)
+### Python 3.11 (Homebrew, installed automatically)
 
-This project requires **Python 3.11 from [python.org](https://www.python.org/downloads/macos/)**.
+The formulae depend on Homebrew's `python@3.11`, so `brew install ros2-<distro>` installs it.
+The ROS 2 command-line tools run it directly (`#!/opt/homebrew/opt/python@3.11/bin/python3.11`);
+nothing else needs installing.
 
-> ⚠️ **Homebrew Python is NOT supported** (`brew install python@3.11` will not work). The prebuilt ROS 2 binaries are linked against the python.org framework Python at `/Library/Frameworks/Python.framework/Versions/3.11/`. Homebrew Python lives at a different path and must be unlinked to avoid conflicts.
+Put it first on your `PATH` so `python3` and `pip` in your shell are the same interpreter ROS 2
+uses (add to `~/.zshrc`):
 
-**1. Install Python 3.11 from python.org:**
-
-Download the **macOS 64-bit universal2 installer** from https://www.python.org/downloads/macos/ and:
-
-1. Run the Installation Wizard (default settings)
-2. Run `Install Certificates.command` from `/Applications/Python 3.11/`
-3. Run `Update Shell Profile.command` (or add the PATH manually, see step 3 below)
-
-**2. Unlink Homebrew Python** (adjust the version number if needed):
-```bash
-brew unlink python@3.14
-```
-
-**3. Add Python 3.11 to your `~/.zshrc`:**
 ```zsh
-# Python 3.11 framework path
-export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$HOME/Library/Python/3.11/bin:$PATH"
-
-# Python pip aliases for convenience
-alias pip3.11="python3.11 -m pip"
+export PATH="$(brew --prefix python@3.11)/libexec/bin:$PATH"
 ```
 
-> 💡 Use `python3 -m pip` (instead of just `pip`) to avoid confusion between Python installations. Do **not** add aliases like `alias python3=python3.11` — the PATH export above is enough, and aliases interfere with the verification below.
+Check (open a new terminal first):
 
-**4. Confirm the correct Python is active** (open a new terminal first):
 ```bash
 which python3
-# Expected: /Library/Frameworks/Python.framework/Versions/3.11/bin/python3
-
-which pip
-# Expected: /Library/Frameworks/Python.framework/Versions/3.11/bin/pip
+# Expected: /opt/homebrew/opt/python@3.11/libexec/bin/python3
 ```
 
-> **Why this matters:** The ROS 2 executables and linked libraries resolve against the framework Python. Even after installing it, some packages will silently fall back to Homebrew Python if it's still linked. Unlinking it ensures the entire toolchain uses the correct interpreter.
+> **Upgrading from an older release?** Releases before December 2026 needed the python.org
+> installer. That is no longer used: remove its `PATH` line from `~/.zshrc`, install the Python
+> dependencies below into Homebrew's python@3.11, and rebuild your own colcon workspaces.
 
 ---
 
 ### Python dependencies (required)
 
-Install these once, into the python.org 3.11. The ROS 2 CLI will not run without them,
+Install these once, into Homebrew's python@3.11. The ROS 2 CLI will not run without them,
 and they surface one at a time as you use different subcommands — `No module named
 'yaml'`, then `'packaging'`, then `Failed to load entry point 'launch': No module named
 'lark'`, then `'doctor': No module named 'numpy'`.
 
 ```bash
-pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon \
-  PyYAML packaging psutil typeguard jinja2 lxml numpy transforms3d
+python3.11 -m pip install --break-system-packages empy==3.3.4 lark==1.1.1 catkin_pkg \
+  netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy \
+  argcomplete typing_extensions transforms3d
 ```
 
 Verify — this should print with no `Failed to load entry point` lines:
@@ -215,16 +199,15 @@ Old `GZ_*` / `QML2_IMPORT_PATH` exports in `~/.zshrc` override the paths `setup.
 Gazebo cannot find its Ogre shaders. Delete those lines, open a new terminal and source
 `setup.zsh` again. See [Gazebo](#gazebo).
 
-### ❌ bad interpreter: /Library/Frameworks/Python.framework/Versions/3.11/bin/python3: no such file or directory
+### ❌ bad interpreter: `.../Python.framework/Versions/3.11/bin/python3`
 
-Python 3.11 from python.org is not installed. Homebrew's `python@3.11` will **not** fix this — install the framework Python from https://www.python.org/downloads/macos/ and follow the [Prerequisites](#prerequisites) section above.
+Something was installed or built against the python.org Python that older releases used:
+upgrade (`brew upgrade ros2-<distro>`) and rebuild your own colcon workspaces.
 
 ### ❌ catkin_pkg not found
 
-```bash
-# python version can change. it should be confirmed from error log
-brew unlink python@3.14
-```
+CMake or colcon picked up a different Python. Put Homebrew's python@3.11 first on `PATH`
+(see [Prerequisites](#prerequisites)) and install the [Python dependencies](#python-dependencies-required) into it.
 
 ### ❌ `is already installed, it's just not linked`
 
@@ -254,8 +237,8 @@ source $(brew --prefix)/opt/ros2-humble/setup.zsh
 ### ❌ `ModuleNotFoundError` / `Failed to load entry point`
 
 These are **Python** modules, not Homebrew formulae — `brew install` will not fix them.
-Install the list in [Python dependencies](#python-dependencies-required) into the
-python.org 3.11.
+Install the list in [Python dependencies](#python-dependencies-required) into
+Homebrew's python@3.11.
 
 ### ❌ A missing C/C++ library
 
