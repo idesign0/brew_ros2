@@ -59,59 +59,43 @@ brew install ros2-humble
 
 ## Prerequisites
 
-### Python 3.11 (python.org — required)
+### Python 3.11 (Homebrew, installed automatically)
 
-This project requires **Python 3.11 from [python.org](https://www.python.org/downloads/macos/)**.
+The formulae depend on Homebrew's `python@3.11`, so `brew install ros2-<distro>` installs it.
+The ROS 2 command-line tools run it directly (`#!/opt/homebrew/opt/python@3.11/bin/python3.11`);
+nothing else needs installing.
 
-> ⚠️ **Homebrew Python is NOT supported** (`brew install python@3.11` will not work). The prebuilt ROS 2 binaries are linked against the python.org framework Python at `/Library/Frameworks/Python.framework/Versions/3.11/`. Homebrew Python lives at a different path and must be unlinked to avoid conflicts.
+Put it first on your `PATH` so `python3` and `pip` in your shell are the same interpreter ROS 2
+uses (add to `~/.zshrc`):
 
-**1. Install Python 3.11 from python.org:**
-
-Download the **macOS 64-bit universal2 installer** from https://www.python.org/downloads/macos/ and:
-
-1. Run the Installation Wizard (default settings)
-2. Run `Install Certificates.command` from `/Applications/Python 3.11/`
-3. Run `Update Shell Profile.command` (or add the PATH manually, see step 3 below)
-
-**2. Unlink Homebrew Python** (adjust the version number if needed):
-```bash
-brew unlink python@3.14
-```
-
-**3. Add Python 3.11 to your `~/.zshrc`:**
 ```zsh
-# Python 3.11 framework path
-export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$HOME/Library/Python/3.11/bin:$PATH"
-
-# Python pip aliases for convenience
-alias pip3.11="python3.11 -m pip"
+export PATH="$(brew --prefix python@3.11)/libexec/bin:$PATH"
 ```
 
-> 💡 Use `python3 -m pip` (instead of just `pip`) to avoid confusion between Python installations. Do **not** add aliases like `alias python3=python3.11` — the PATH export above is enough, and aliases interfere with the verification below.
+Check (open a new terminal first):
 
-**4. Confirm the correct Python is active** (open a new terminal first):
 ```bash
 which python3
-# Expected: /Library/Frameworks/Python.framework/Versions/3.11/bin/python3
-
-which pip
-# Expected: /Library/Frameworks/Python.framework/Versions/3.11/bin/pip
+# Expected: /opt/homebrew/opt/python@3.11/libexec/bin/python3
 ```
 
-> **Why this matters:** The ROS 2 executables and linked libraries resolve against the framework Python. Even after installing it, some packages will silently fall back to Homebrew Python if it's still linked. Unlinking it ensures the entire toolchain uses the correct interpreter.
+> **Upgrading from an older release?** Releases before December 2026 needed the python.org
+> installer. That is no longer used: remove its `PATH` line from `~/.zshrc`, install the Python
+> dependencies below into Homebrew's python@3.11, and rebuild your own colcon workspaces.
 
 ---
 
 ### Python dependencies (required)
 
-Install these once, into the python.org 3.11. The ROS 2 CLI will not run without them,
+Install these once, into Homebrew's python@3.11. The ROS 2 CLI will not run without them,
 and they surface one at a time as you use different subcommands — `No module named
 'yaml'`, then `'packaging'`, then `Failed to load entry point 'launch': No module named
 'lark'`, then `'doctor': No module named 'numpy'`.
 
 ```bash
-pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon \
-  PyYAML packaging psutil typeguard jinja2 lxml numpy transforms3d
+python3.11 -m pip install --break-system-packages empy==3.3.4 lark==1.1.1 catkin_pkg \
+  netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy \
+  argcomplete typing_extensions transforms3d
 ```
 
 Verify — this should print with no `Failed to load entry point` lines:
@@ -124,11 +108,30 @@ ros2 --help
 
 ## ⚙️ Environment Setup
 
-After installation, you need to source ROS 2 and Gazebo Paths:
+Source the distribution you installed:
 
 ```bash
-source /opt/homebrew/opt/ros2-humble/setup.zsh
+source /opt/homebrew/opt/ros2-jazzy/setup.zsh     # or ros2-kilted / ros2-humble
+```
 
+### Gazebo
+
+**Jazzy and Kilted: nothing to export.** Gazebo ships inside the keg (`opt/gz_*_vendor`), and
+`setup.zsh` sets its plugin, resource and config paths. Do not export `GZ_*` or
+`QML2_IMPORT_PATH` yourself. If your `~/.zshrc` still has the exports from an older version of
+this README, delete them: they point at `share/gz` and `lib/gz-*` paths that no longer exist,
+and the Gazebo window opens with an empty 3D view.
+
+Check, after sourcing:
+
+```bash
+echo $GZ_CONFIG_PATH | tr ':' '\n' | head -3
+# Expected: /opt/homebrew/opt/ros2-jazzy/opt/gz_..._vendor/share/gz lines
+```
+
+**Humble** (release 26.10.12.325) is still packaged the old way and needs the exports:
+
+```bash
 export GZ_SIM_SYSTEM_PLUGIN_PATH=/opt/homebrew/opt/ros2-humble/lib/gz-sim-8/plugins
 export GZ_SIM_PHYSICS_ENGINE_PATH=/opt/homebrew/opt/ros2-humble/lib/gz-physics-7/engine-plugins
 export GZ_SIM_RESOURCE_PATH=/opt/homebrew/opt/ros2-humble/share/gz/gz-sim8/worlds:/opt/homebrew/opt/ros2-humble/share/gz/gz-sim8/models
@@ -138,10 +141,32 @@ export GZ_RENDERING_PLUGIN_PATH=/opt/homebrew/opt/ros2-humble/lib/gz-rendering-8
 export GZ_RENDERING_RESOURCE_PATH=/opt/homebrew/opt/ros2-humble/share/gz/gz-rendering8
 ```
 
+`brew info ros2-<distro>` always shows the setup for the version you have installed.
+
+### Middleware for large launches (Nav2, TurtleBot, MoveIt)
+
+For launches with dozens of nodes, Cyclone DDS with this profile is the most reliable setup we
+have found on macOS:
+
+```bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo0" multicast="true"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex></Discovery></Domain></CycloneDDS>'
+```
+
+- `ParticipantIndex none`: Cyclone's default per-process index pool runs out with big launches
+  ("Failed to find a free participant index").
+- `lo0`: discovery multicast stays on the Mac's loopback. Over Wi-Fi it is lossy, and a
+  TurtleBot 4 + Nav2 sim then took anywhere from 20 s to several minutes to come up, or never
+  did. With `lo0` it comes up in the same time every run.
+- This is for nodes on one Mac. To reach another computer or a robot, remove the
+  `<General>...</General>` part.
+- Don't combine it with `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`: that turns multicast off,
+  and with `ParticipantIndex none` nothing is discovered.
+
 ### Optional: Add to your shell config
 
 ```bash
-echo 'source $(brew --prefix)/opt/ros2-humble/setup.zsh' >> ~/.zshrc
+echo 'source $(brew --prefix)/opt/ros2-jazzy/setup.zsh' >> ~/.zshrc
 ```
 
 ---
@@ -168,16 +193,21 @@ More distributions may be added in the future.
 
 ## 🛠 Troubleshooting
 
-### ❌ bad interpreter: /Library/Frameworks/Python.framework/Versions/3.11/bin/python3: no such file or directory
+### ❌ Gazebo opens but the 3D view is empty (Jazzy / Kilted)
 
-Python 3.11 from python.org is not installed. Homebrew's `python@3.11` will **not** fix this — install the framework Python from https://www.python.org/downloads/macos/ and follow the [Prerequisites](#prerequisites) section above.
+Old `GZ_*` / `QML2_IMPORT_PATH` exports in `~/.zshrc` override the paths `setup.zsh` sets, so
+Gazebo cannot find its Ogre shaders. Delete those lines, open a new terminal and source
+`setup.zsh` again. See [Gazebo](#gazebo).
+
+### ❌ bad interpreter: `.../Python.framework/Versions/3.11/bin/python3`
+
+Something was installed or built against the python.org Python that older releases used:
+upgrade (`brew upgrade ros2-<distro>`) and rebuild your own colcon workspaces.
 
 ### ❌ catkin_pkg not found
 
-```bash
-# python version can change. it should be confirmed from error log
-brew unlink python@3.14
-```
+CMake or colcon picked up a different Python. Put Homebrew's python@3.11 first on `PATH`
+(see [Prerequisites](#prerequisites)) and install the [Python dependencies](#python-dependencies-required) into it.
 
 ### ❌ `is already installed, it's just not linked`
 
@@ -207,8 +237,8 @@ source $(brew --prefix)/opt/ros2-humble/setup.zsh
 ### ❌ `ModuleNotFoundError` / `Failed to load entry point`
 
 These are **Python** modules, not Homebrew formulae — `brew install` will not fix them.
-Install the list in [Python dependencies](#python-dependencies-required) into the
-python.org 3.11.
+Install the list in [Python dependencies](#python-dependencies-required) into
+Homebrew's python@3.11.
 
 ### ❌ A missing C/C++ library
 
