@@ -2,11 +2,11 @@ class Ros2Jazzy < Formula
   desc "ROS 2 Jazzy for macOS"
   homepage "https://github.com/idesign0/homebrew-ros2"
 
-  version "26.11.23.13"
+  version "26.12.10.18"
 
   url "https://github.com/idesign0/homebrew-ros2/releases/download/jazzy-#{version}/ros2-jazzy-macos-#{version}.tar.xz"
 
-  sha256 "7387c828f7b5b896491d27cd1ee9aa20133faf6cce3dee9da7c4217d8887bb43"
+  sha256 "d78b249dcaac3a3235522849c5bd43fc9af8d698a708f4445ad1c11b04f033e6"
 
   # Deliberately NOT linked into HOMEBREW_PREFIX.
   #
@@ -37,13 +37,19 @@ class Ros2Jazzy < Formula
            "(protoc, check_urdf, binvox2bt, gz, GeographicLib and benchmark " \
            "headers), and ROS 2 is used by sourcing setup.zsh rather than by linking"
 
-  # No Homebrew formulae at RUN time: every library the tree links, and every Qt plugin
+  # No other Homebrew formulae at RUN time: every library the tree links, and every Qt plugin
   # and QML module it dlopens, ships inside the keg under vendor/ (ci/deploy/package_tree.py
   # in idesign0/ros2_macOS). Verified by its package-smoke workflow: 0 Homebrew formulae
   # load at run time, gz physics steps, ros_gz_bridge relays, rviz2's Qt comes from vendor/.
   # The 57 depends_on this used to carry were the BUILD machine's link set; installing them
   # only added a second copy of Qt, VTK, OpenCV, PCL... that nothing in the keg loads.
   depends_on arch: :arm64
+
+  # The one Homebrew formula the keg runs with: since the 26.12 builds, every Python module
+  # (rclpy, the rosidl_generator_py extensions, 1000+ of them) is built against and links
+  # Homebrew python@3.11, and the console scripts' shebangs name it. It used to be the
+  # hand-installed python.org 3.11 framework (idesign0/ros2_macOS#8).
+  depends_on "python@3.11"
 
   # Vendored dylibs keep their @rpath install names where the header has no room for
   # the absolute one (the committed boost-1.89 build); without this, brew's relocation
@@ -57,31 +63,8 @@ class Ros2Jazzy < Formula
   # "No decode delegate for this image format" and map_server cannot read a .pgm map.
   skip_clean :la
 
-  # The console scripts hard-code this interpreter in their shebang (26 of them in the
-  # jazzy keg), so if it is absent the failure surfaces much later and cryptically:
-  #   zsh: .../bin/ros2: bad interpreter:
-  #        /Library/Frameworks/Python.framework/Versions/3.11/bin/python3: no such file
-  # Homebrew's python@3.11 is NOT a substitute -- it lives elsewhere and these binaries
-  # were built against the python.org framework build. Reported in idesign0/ros2_macOS#8.
-  FRAMEWORK_PYTHON = "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3"
-
   def install
       prefix.install Dir["*"]
-  end
-
-  def post_install
-    # A warning, not a failure: the files are installed correctly either way, and the
-    # user can satisfy this afterwards without reinstalling.
-    unless File.exist?(FRAMEWORK_PYTHON)
-      opoo <<~MSG
-        Python 3.11 from python.org was not found at
-          #{FRAMEWORK_PYTHON}
-        The ros2 CLI will fail with "bad interpreter" until it is installed. Get the
-        macOS 64-bit universal2 installer from https://www.python.org/downloads/macos/
-        and run Install Certificates.command afterwards.
-        Homebrew's python@3.11 will not work -- see the tap README.
-      MSG
-    end
   end
 
   def caveats
@@ -94,8 +77,8 @@ class Ros2Jazzy < Formula
 
       Add to ~/.zshrc (in this order), then open a new terminal:
 
-        # python.org 3.11 (pip3.11, colcon); skip if `which pip3.11` already works
-        export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$PATH"
+        # Homebrew python@3.11 as python3/pip3 (ros2, colcon)
+        export PATH="#{Formula["python@3.11"].opt_libexec}/bin:$PATH"
 
         # ROS 2 Jazzy
         source #{opt_prefix}/setup.zsh
@@ -113,8 +96,8 @@ class Ros2Jazzy < Formula
         # export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="en0" multicast="true"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex></Discovery></Domain></CycloneDDS>'
         # do not combine with ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST or ROS_LOCALHOST_ONLY
 
-      Required Python dependencies (install once, into the python.org 3.11):
-        pip3.11 install empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions transforms3d
+      Required Python dependencies (install once, into Homebrew's python@3.11):
+        python3.11 -m pip install --break-system-packages empy==3.3.4 lark==1.1.1 catkin_pkg netifaces osrf-pycommon PyYAML packaging psutil typeguard jinja2 lxml numpy argcomplete typing_extensions transforms3d
 
       Gazebo needs no extra exports: setup.zsh sets every gz path for the copy inside
       this keg. Remove old GZ_SIM_*_PATH / GZ_CONFIG_PATH / QML2_IMPORT_PATH exports.
